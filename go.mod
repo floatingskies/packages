@@ -1,4 +1,4 @@
-module github.com/floatingskies/arch-ops-packages
+module github.com/floatingskies/packages
 
 go 1.24.2
 

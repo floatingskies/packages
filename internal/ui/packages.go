@@ -9,7 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/floatingskies/arch-ops-packages/internal/sys"
+	"github.com/floatingskies/packages/internal/sys"
 )
 
 type packagesLoadedMsg struct {

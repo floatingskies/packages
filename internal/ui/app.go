@@ -135,7 +135,7 @@ func (a *App) View() string {
 }
 
 func (a *App) header(w int) string {
-	left := a.th.Accent.Render(" arch-ops ") + a.th.Muted.Render("│") + a.th.Text.Render(" packages ")
+	left := a.th.Accent.Render(" packages ")
 	right := a.th.Muted.Render("? help ")
 	if a.pkg.loading {
 		right = a.sp.View() + " "
@@ -163,7 +163,7 @@ func (a *App) helpBar(w int) string {
 	return fit(" "+help, w)
 }
 
-const globalHelp = `arch-ops packages — keys
+const globalHelp = `packages — keys
 
  a / e / o / m     all, explicit, orphans, foreign packages
  d                 remove the selected package
@@ -178,4 +178,4 @@ const globalHelp = `arch-ops packages — keys
  q / ctrl+c        quit
 
 Remove and clean use pkexec or sudo. The terminal is handed
-over for the password prompt, then arch-ops comes back.`
+over for the password prompt, then comes back.`
