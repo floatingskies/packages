@@ -1,0 +1,12 @@
+# Route table for the Yogurt site.
+base_url = "/yogurt"
+title = "Yogurt"
+description = "A small TUI package and maintenance manager for Arch Linux, BigLinux, Manjaro, EndeavourOS and Kiro Linux."
+lang = "en"
+url = "https://floatingskies.github.io/yogurt"
+
+[[routes]]
+path = "/"
+controller = "home"
+title = "Home"
+nav = true

@@ -1,0 +1,125 @@
+{% extends "layouts/application.html" %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">TUI package manager</p>
+    <h1>Packages and cleanup, one calm pane.</h1>
+    <p class="lead">
+      Yogurt is a small terminal UI for <strong>Arch Linux</strong>, <strong>BigLinux</strong>,
+      <strong>Manjaro</strong>, <strong>EndeavourOS</strong> and <strong>Kiro Linux</strong>.
+      Browse pacman packages, inspect metadata and files, remove packages, clean
+      orphans, refresh databases and check repository and AUR updates.
+    </p>
+    <p class="actions">
+      <a class="button" href="#install">Install in one line</a>
+      <a class="button ghost" href="https://github.com/floatingskies/yogurt">Source on GitHub</a>
+    </p>
+    <p class="meta-line">Arch family · pacman · Go · ANSI 16 colours</p>
+  </section>
+
+  <section class="terminal-wrap">
+    <pre class="tui" aria-label="Yogurt running in a terminal">┏━[ YOGURT ]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  Arch Linux · all packages · 1,248 total                      3 updates available
+┏━ PACKAGES · ALL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ ┏━ DETAILS · neovim 0.10.2-1 ━━━━━━━━━┓
+┃ ● neovim                     0.10.2-1      ┃ ┃Name        neovim                   ┃
+┃   git                        2.47.1-1      ┃ ┃Version     0.10.2-1                 ┃
+┃   hyprland                   0.45.2-1      ┃ ┃Size        12.4 MiB                 ┃
+┃   fastfetch                  2.32.1-1      ┃ ┃Installed   2026-12-10               ┃
+┃   python                     3.13.1-1      ┃ ┃Depends     libuv, luajit, tree-sitter┃
+┃   kitty                      0.38.1-1      ┃ ┃                                     ┃
+┃                                             ┃ ┃Files       /usr/bin/nvim            ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+● neovim 0.10.2-1 · l details  d remove  c clean  u updates  f sync  q quit</pre>
+  </section>
+
+  <section class="section">
+    <h2>What it does</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Built around pacman</h3>
+        <p>Yogurt reads the local pacman database directly and detects the Arch-family distro from <code>/etc/os-release</code>.</p>
+      </article>
+      <article class="card">
+        <h3>Four ways to look</h3>
+        <p>Switch between all packages, explicit installs, orphans and foreign/AUR packages with one key.</p>
+      </article>
+      <article class="card">
+        <h3>Updates in one place</h3>
+        <p>Check repository updates with <code>checkupdates</code> and AUR updates with <code>yay</code> or <code>paru</code> when they are installed.</p>
+      </article>
+      <article class="card">
+        <h3>Details and files</h3>
+        <p>See version, size, install date, dependencies and the files owned by the selected package.</p>
+      </article>
+      <article class="card">
+        <h3>Cleanup without hunting</h3>
+        <p>Remove the selected package, clear orphans and run <code>paccache</code> from the same window.</p>
+      </article>
+      <article class="card">
+        <h3>Safe elevation</h3>
+        <p>Package actions use <code>pkexec</code>, <code>sudo</code>, <code>doas</code> or <code>run0</code>. Package names are checked first.</p>
+      </article>
+      <article class="card">
+        <h3>Follows your terminal</h3>
+        <p>Only ANSI 16 colours are used, so Yogurt inherits Tokyo Night, Catppuccin, Gruvbox, Nord, Pywal and other terminal themes.</p>
+      </article>
+      <article class="card">
+        <h3>Useful in scripts too</h3>
+        <p><code>--doctor</code> checks distro, pacman, AUR helper and tools. <code>--list</code> and <code>--updates</code> print and exit.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="install">
+    <h2>Install</h2>
+    <p>One line downloads the code, builds the binary and installs it to <code>~/.local/bin</code>:</p>
+    <pre class="code"><code>curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/floatingskies/yogurt/main/install.sh | sh</code></pre>
+    <p class="muted">Check what Yogurt finds on this machine:</p>
+    <pre class="code"><code>yogurt --doctor</code></pre>
+    <p>Requires Go 1.24.2 or newer to build from source, and <code>pacman</code> at runtime. Optional: <code>checkupdates</code>, <code>paccache</code>, <code>yay</code> or <code>paru</code>.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/floatingskies/yogurt">Read the README</a>
+      <a class="button ghost" href="https://github.com/floatingskies/yogurt/releases">Releases</a>
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Command line</h2>
+    <pre class="code"><code>yogurt --doctor            # distro, pacman, AUR helper, elevation and tools
+yogurt --list              # list packages and exit
+yogurt --list --mode orphans
+yogurt --updates           # check updates and exit
+yogurt --version</code></pre>
+  </section>
+
+  <section class="section" id="keys">
+    <h2>Keys</h2>
+    <table class="keys">
+      <tbody>
+        <tr><td><code>a</code> / <code>e</code> / <code>o</code> / <code>m</code></td><td>all / explicit / orphans / foreign</td></tr>
+        <tr><td><code>d</code></td><td>remove the selected package</td></tr>
+        <tr><td><code>c</code></td><td>remove orphans and clean the cache with paccache</td></tr>
+        <tr><td><code>u</code></td><td>check updates (repository + AUR)</td></tr>
+        <tr><td><code>f</code></td><td>refresh the databases (<code>pacman -Sy</code>)</td></tr>
+        <tr><td><code>l</code></td><td>toggle details / files of the package</td></tr>
+        <tr><td><code>j</code> / <code>k</code>, arrows</td><td>move through the list</td></tr>
+        <tr><td><code>g</code> / <code>G</code></td><td>top / bottom</td></tr>
+        <tr><td><code>/</code></td><td>filter by name</td></tr>
+        <tr><td><code>J</code> / <code>K</code></td><td>scroll the details</td></tr>
+        <tr><td><code>R</code></td><td>reload the list and clear the cache</td></tr>
+        <tr><td><code>Esc</code></td><td>clear filter, close dialog</td></tr>
+        <tr><td><code>y</code> / <code>n</code></td><td>confirm / cancel</td></tr>
+        <tr><td><code>q</code>, <code>Ctrl+C</code></td><td>quit</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <h2>Also from floatingskies</h2>
+    <ul class="list">
+      <li><a href="https://floatingskies.github.io/handyman/">Handyman</a> — service manager TUI for systemd, OpenRC, runit, dinit, s6-rc, SysVinit and launchd.</li>
+      <li><a href="https://floatingskies.github.io/mangoamp/">Mangoamp</a> — always-on radio for the terminal.</li>
+      <li><a href="https://github.com/floatingskies/yogurt">Yogurt source</a> — issues and contributions.</li>
+    </ul>
+  </section>
+{% endblock %}

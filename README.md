@@ -5,6 +5,8 @@ TUI leve para pacotes e manutenção no **Arch Linux**, **BigLinux**, **Manjaro*
 pacotes do pacman, mostra metadados e arquivos, remove pacotes, limpa órfãos,
 atualiza bancos de dados e checa atualizações do repositório e da AUR.
 
+Site: https://floatingskies.github.io/yogurt/
+
 - Bubble Tea (Elm), Lip Gloss e Bubbles.
 - Apenas cores ANSI 16: herda o tema do terminal (Tokyo Night, Catppuccin, Gruvbox, Nord, Pywal…).
 - Detecta a distro em `/etc/os-release` e mostra o nome no cabeçalho.
