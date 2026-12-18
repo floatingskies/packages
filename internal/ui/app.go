@@ -7,17 +7,20 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/floatingskies/yogurt/internal/sys"
 )
 
 type clearStatusMsg struct{ seq int }
 
 // App is the root Bubble Tea model.
 type App struct {
-	th  Theme
-	w   int
-	h   int
-	sp  spinner.Model
-	pkg packagesView
+	th     Theme
+	w      int
+	h      int
+	sp     spinner.Model
+	pkg    packagesView
+	distro string
 
 	modal     *modal
 	status    string
@@ -28,6 +31,7 @@ type App struct {
 // New builds the application model.
 func New() *App {
 	a := &App{th: NewTheme(), w: 100, h: 30}
+	a.distro = sys.ArchFamilyLabel(sys.DetectDistro())
 	a.sp = spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(a.th.Accent))
 	a.pkg = newPackagesView(a)
 	return a
@@ -135,10 +139,13 @@ func (a *App) View() string {
 }
 
 func (a *App) header(w int) string {
-	left := a.th.Accent.Render(" packages ")
-	right := a.th.Muted.Render("? help ")
+	left := a.th.Accent.Render(" yogurt ")
+	right := a.th.Muted.Render(a.distro + " · ? help ")
 	if a.pkg.loading {
-		right = a.sp.View() + " "
+		right = a.sp.View() + " " + right
+	}
+	if lipgloss.Width(left)+lipgloss.Width(right)+2 > w {
+		right = a.th.Muted.Render("? help ")
 	}
 	if lipgloss.Width(left)+lipgloss.Width(right)+2 > w {
 		right = ""
@@ -159,23 +166,29 @@ func (a *App) statusBar(w int) string {
 }
 
 func (a *App) helpBar(w int) string {
-	help := a.keyHints("d", "remove", "c", "clean", "u", "updates", "a/e/o/m", "mode", "/", "filter", "J/K", "details", "q", "quit")
+	help := a.keyHints("d", "remove", "c", "clean", "u", "updates", "f", "refresh", "l", "files", "/", "filter", "J/K", "details", "q", "quit")
 	return fit(" "+help, w)
 }
 
-const globalHelp = `packages — keys
+const globalHelp = `yogurt — keys
 
  a / e / o / m     all, explicit, orphans, foreign packages
  d                 remove the selected package
  c                 remove orphans and prune the cache
- u                 check for updates
+ u                 check for updates (repositories + AUR)
+ f                 refresh package databases (pacman -Sy)
+ l                 toggle package details / owned files
  j / k, arrows     move the selection
  g / G             first / last package
  /                 filter by name
  J / K             scroll the details
- R                 reload the list
+ R                 reload the list and clear the cache
  y / n             accept / cancel a confirmation
  q / ctrl+c        quit
 
-Remove and clean use pkexec or sudo. The terminal is handed
-over for the password prompt, then comes back.`
+Supports Arch Linux, BigLinux, Manjaro, EndeavourOS and Kiro
+Linux. AUR updates use yay or paru when installed. Remove,
+clean and refresh use pkexec, sudo, doas or run0. The terminal
+is handed over for the password prompt, then comes back.
+
+Use --doctor to inspect the detected distro and tools.`

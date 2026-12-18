@@ -9,21 +9,21 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/floatingskies/packages/internal/sys"
+	"github.com/floatingskies/yogurt/internal/sys"
 )
 
 type packagesLoadedMsg struct {
-	mode sys.PackageMode
 	pkgs []sys.Package
 	err  error
 	seq  int
 }
 
 type packageDetailsMsg struct {
-	name string
-	text string
-	err  error
-	seq  int
+	name  string
+	text  string
+	err   error
+	seq   int
+	files bool
 }
 
 type orphansMsg struct {
@@ -56,6 +56,9 @@ type packagesView struct {
 	detailsErr  error
 	detailsW    int
 	shownText   string
+	filesMode   bool
+
+	cache map[string]string
 
 	loading   bool
 	err       string
@@ -72,6 +75,7 @@ func newPackagesView(a *App) packagesView {
 		table:   t,
 		filter:  newFilter("package name"),
 		details: viewport.New(40, 10),
+		cache:   map[string]string{},
 	}
 }
 
@@ -83,12 +87,29 @@ func (t *packagesView) reload(mode sys.PackageMode) tea.Cmd {
 	t.mode = mode
 	t.loading = true
 	t.detailsFor = ""
+	t.detailsText = ""
+	t.detailsErr = nil
 	t.loadSeq++
 	seq := t.loadSeq
 	return func() tea.Msg {
 		pkgs, err := sys.ListPackages(mode)
-		return packagesLoadedMsg{mode: mode, pkgs: pkgs, err: err, seq: seq}
+		return packagesLoadedMsg{pkgs: pkgs, err: err, seq: seq}
 	}
+}
+
+func (t *packagesView) clearCaches() {
+	t.cache = map[string]string{}
+	t.detailsFor = ""
+	t.detailsText = ""
+	t.detailsErr = nil
+	t.detailSeq++
+}
+
+func cacheKey(name string, files bool) string {
+	if files {
+		return "files:" + name
+	}
+	return "info:" + name
 }
 
 func (t *packagesView) handleMsg(msg tea.Msg) tea.Cmd {
@@ -108,12 +129,13 @@ func (t *packagesView) handleMsg(msg tea.Msg) tea.Cmd {
 		return t.detailCmd()
 
 	case packageDetailsMsg:
-		if m.seq != t.detailSeq || m.name != t.detailsFor {
+		if m.seq != t.detailSeq || m.name != t.detailsFor || m.files != t.filesMode {
 			return nil
 		}
 		t.detailsErr = m.err
 		t.detailsText = m.text
 		if t.detailsErr == nil {
+			t.cache[cacheKey(m.name, m.files)] = m.text
 			t.details.GotoTop()
 		}
 		return nil
@@ -149,13 +171,16 @@ func (t *packagesView) handleMsg(msg tea.Msg) tea.Cmd {
 		} else {
 			body = fmt.Sprintf("%d update(s) available:\n\n%s", len(strings.Split(strings.TrimSpace(m.text), "\n")), m.text)
 		}
+		if m.err != nil {
+			body += "\n\nwarning: " + m.err.Error()
+		}
 		return t.app.openModal(newInfo("Updates", body))
 
 	case packagesActionDoneMsg:
 		if m.err != nil {
 			return t.app.setStatus(fmt.Sprintf("%s: %v", m.label, m.err), true)
 		}
-		t.detailsFor = ""
+		t.clearCaches()
 		return tea.Batch(
 			t.app.setStatus(m.label+": ok", false),
 			t.reload(t.mode),
@@ -206,14 +231,34 @@ func (t *packagesView) detailCmd() tea.Cmd {
 	if name == t.detailsFor && t.detailsErr == nil && t.detailsText != "" {
 		return nil
 	}
+
+	if cached, ok := t.cache[cacheKey(name, t.filesMode)]; ok {
+		t.detailsFor = name
+		t.detailsText = cached
+		t.detailsErr = nil
+		t.details.GotoTop()
+		return nil
+	}
+
 	t.detailsFor = name
-	t.detailsText = "reading package metadata…"
+	if t.filesMode {
+		t.detailsText = "reading package files…"
+	} else {
+		t.detailsText = "reading package metadata…"
+	}
 	t.detailsErr = nil
 	t.detailSeq++
 	seq := t.detailSeq
+	files := t.filesMode
 	return func() tea.Msg {
-		text, err := sys.PackageDetails(name)
-		return packageDetailsMsg{name: name, text: text, err: err, seq: seq}
+		var text string
+		var err error
+		if files {
+			text, err = sys.PackageFiles(name)
+		} else {
+			text, err = sys.PackageDetails(name)
+		}
+		return packageDetailsMsg{name: name, text: text, err: err, seq: seq, files: files}
 	}
 }
 
@@ -240,6 +285,13 @@ func (t *packagesView) key(key tea.KeyMsg) tea.Cmd {
 	case "K":
 		t.details.ScrollUp(3)
 		return nil
+	case "l":
+		t.filesMode = !t.filesMode
+		t.detailsFor = ""
+		t.detailsText = ""
+		t.detailsErr = nil
+		t.detailSeq++
+		return t.detailCmd()
 	case "a":
 		return t.reload(sys.PkgAll)
 	case "e":
@@ -249,11 +301,14 @@ func (t *packagesView) key(key tea.KeyMsg) tea.Cmd {
 	case "m":
 		return t.reload(sys.PkgForeign)
 	case "R", "ctrl+r":
+		t.clearCaches()
 		return t.reload(t.mode)
 	case "d":
 		return t.confirmRemove()
 	case "c":
 		return t.cleanup()
+	case "f":
+		return t.confirmRefresh()
 	case "u":
 		t.loading = true
 		return func() tea.Msg {
@@ -285,6 +340,22 @@ func (t *packagesView) confirmRemove() tea.Cmd {
 	}))
 }
 
+func (t *packagesView) confirmRefresh() tea.Cmd {
+	body := "Run pacman -Sy to refresh the package databases?"
+	if tool := sys.ElevationTool(); tool != "" {
+		body += "\nNeeds root: " + tool
+	}
+	return t.app.openModal(newConfirm("Refresh databases", body, func() tea.Cmd {
+		cmd, err := sys.RefreshDatabasesCmd()
+		if err != nil {
+			return t.app.setStatus(err.Error(), true)
+		}
+		return tea.ExecProcess(cmd, func(err error) tea.Msg {
+			return packagesActionDoneMsg{label: "refresh databases", err: err}
+		})
+	}))
+}
+
 func (t *packagesView) cleanup() tea.Cmd {
 	return func() tea.Msg {
 		names, err := sys.OrphanNames()
@@ -309,16 +380,10 @@ func (t *packagesView) View(w, h int) string {
 }
 
 func (t *packagesView) modeLabel() string {
-	switch t.mode {
-	case sys.PkgExplicit:
-		return "explicit"
-	case sys.PkgOrphans:
-		return "orphans"
-	case sys.PkgForeign:
-		return "foreign"
-	default:
-		return "all"
+	if t.mode == "" {
+		return string(sys.PkgAll)
 	}
+	return string(t.mode)
 }
 
 func (t *packagesView) modesLine() string {
@@ -400,8 +465,11 @@ func (t *packagesView) detailsView(w, h int) string {
 		return ""
 	}
 	title := "Details"
+	if t.filesMode {
+		title = "Files"
+	}
 	if t.detailsFor != "" {
-		title = "Details · " + t.detailsFor
+		title = title + " · " + t.detailsFor
 	}
 	innerW, innerH := w-2, h-2
 	bodyH := max(1, innerH-1)
@@ -409,7 +477,11 @@ func (t *packagesView) detailsView(w, h int) string {
 	var content string
 	switch {
 	case t.detailsFor == "":
-		content = t.app.th.Muted.Render("select a package to inspect its metadata")
+		if t.filesMode {
+			content = t.app.th.Muted.Render("select a package to list its files")
+		} else {
+			content = t.app.th.Muted.Render("select a package to inspect its metadata")
+		}
 	case t.detailsErr != nil:
 		content = t.app.th.Danger.Render(wrapText(t.detailsErr.Error(), innerW))
 	default:

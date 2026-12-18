@@ -1,4 +1,4 @@
-module github.com/floatingskies/packages
+module github.com/floatingskies/yogurt
 
 go 1.24.2
 
